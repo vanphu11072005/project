@@ -1,0 +1,184 @@
+import apiClient from './apiClient';
+import type {
+  PaymentData,
+  Payment,
+  PaymentResponse,
+} from '../../types/payment';
+
+/**
+ * Create a new payment record
+ * POST /api/payments
+ */
+export const createPayment = async (
+  paymentData: PaymentData
+): Promise<PaymentResponse> => {
+  const response = await apiClient.post<PaymentResponse>(
+    '/payments',
+    paymentData
+  );
+  return response.data;
+};
+
+/**
+ * Get payment details by booking ID
+ * GET /api/payments/:bookingId
+ */
+export const getPaymentByBookingId = async (
+  bookingId: number
+): Promise<PaymentResponse> => {
+  const response = await apiClient.get<PaymentResponse>(
+    `/payments/booking/${bookingId}`
+  );
+  return response.data;
+};
+
+/**
+ * Confirm bank transfer payment (with receipt)
+ * POST /api/payments/confirm
+ */
+export const confirmBankTransfer = async (
+  bookingId: number,
+  transactionId?: string,
+  receipt?: File
+): Promise<{ success: boolean; message?: string }> => {
+  const formData = new FormData();
+  formData.append('booking_id', bookingId.toString());
+  
+  if (transactionId) {
+    formData.append('transaction_id', transactionId);
+  }
+  
+  if (receipt) {
+    formData.append('receipt', receipt);
+  }
+
+  const response = await apiClient.post(
+    '/payments/confirm',
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  );
+  return response.data;
+};
+
+/**
+ * Confirm deposit payment
+ * POST /api/payments/confirm-deposit
+ */
+export const confirmDepositPayment = async (
+  paymentId: number,
+  transactionId?: string
+): Promise<{
+  success: boolean;
+  data: { payment: Payment; booking: any };
+  message?: string;
+}> => {
+  const response = await apiClient.post(
+    '/payments/confirm-deposit',
+    {
+      payment_id: paymentId,
+      transaction_id: transactionId,
+    }
+  );
+  return response.data;
+};
+
+/**
+ * Notify payment completion (for admin verification)
+ * POST /api/payments/notify
+ */
+export const notifyPaymentCompletion = async (
+  paymentId: number,
+  notes?: string
+): Promise<{ success: boolean; message?: string }> => {
+  const response = await apiClient.post(
+    '/payments/notify',
+    {
+      payment_id: paymentId,
+      notes,
+    }
+  );
+  return response.data;
+};
+
+/**
+ * Get payments for a booking
+ * GET /api/payments/booking/:bookingId
+ */
+export const getPaymentsByBookingId = async (
+  bookingId: number
+): Promise<{
+  success: boolean;
+  data: { payments: Payment[] };
+  message?: string;
+}> => {
+  const response = await apiClient.get(
+    `/payments/booking/${bookingId}`
+  );
+  return response.data;
+};
+
+/**
+ * Get all payments with filters (admin/staff)
+ * GET /api/payments
+ */
+export const getPayments = async (
+  params: Record<string, any> = {}
+): Promise<{
+  success: boolean;
+  data: { payments: Payment[]; pagination?: any };
+  message?: string;
+}> => {
+  const response = await apiClient.get('/payments', { params });
+  return response.data;
+};
+
+/**
+ * Create VNPay payment URL
+ * POST /api/payments/vnpay/create
+ */
+export const createVNPayPayment = async (
+  paymentId: number,
+  returnUrl?: string
+): Promise<{
+  success: boolean;
+  data: { payment_url: string; payment_id: number };
+  message?: string;
+}> => {
+  const response = await apiClient.post('/payments/vnpay/create', {
+    payment_id: paymentId,
+    return_url: returnUrl,
+  });
+  return response.data;
+};
+
+/**
+ * Verify VNPay payment return
+ * GET /api/payments/vnpay/return
+ */
+export const verifyVNPayReturn = async (
+  queryParams: string
+): Promise<{
+  success: boolean;
+  data?: { payment: Payment; booking: any; booking_id?: number };
+  message?: string;
+  code?: string;
+}> => {
+  const response = await apiClient.get(`/payments/vnpay/return${queryParams}`);
+  return response.data;
+};
+
+export default {
+  createPayment,
+  getPaymentByBookingId,
+  confirmBankTransfer,
+  confirmDepositPayment,
+  notifyPaymentCompletion,
+  getPaymentsByBookingId,
+  getPayments,
+  createVNPayPayment,
+  verifyVNPayReturn,
+};
